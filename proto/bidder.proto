@@ -1,0 +1,29 @@
+// The contract between the gateway (ad exchange) and every bidder service.
+// The gateway is the gRPC client; each bidder is a gRPC server.
+syntax = "proto3";
+
+package bidder.v1;
+
+option go_package = "ad-bidding-engine/proto/bidderpb";
+
+service Bidder {
+  // PlaceBid asks one bidder what it would pay for one ad impression.
+  // The gateway sets a deadline on this call; a bidder that answers late
+  // is ignored.
+  rpc PlaceBid(BidRequest) returns (BidResponse);
+}
+
+message BidRequest {
+  string request_id = 1;       // unique per auction, used for tracing/logs
+  string ad_slot_id = 2;       // which ad slot on the page is being sold
+  string user_id = 3;          // (anonymous) user the ad would be shown to
+  string category = 4;         // page/content category, e.g. "sports"
+  int64 floor_price_cents = 5; // reserve price: bids below this are ignored
+}
+
+message BidResponse {
+  string bidder_id = 1;
+  bool no_bid = 2;             // true = "I pass on this impression"
+  int64 price_cents = 3;       // max price this bidder is willing to pay
+  string creative_id = 4;      // the ad it would show if it wins
+}
