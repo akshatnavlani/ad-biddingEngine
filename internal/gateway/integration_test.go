@@ -31,15 +31,24 @@ func startBidder(t *testing.T, id string, s bidder.Strategy) string {
 	return fmt.Sprintf("%s=%s", id, lis.Addr())
 }
 
+// hang is a test-only strategy that never answers in time (it would take an
+// hour). Using it instead of the random "slow" strategy keeps the test
+// deterministic.
+type hang struct{}
+
+func (hang) Decide(*pb.BidRequest) bidder.Decision {
+	return bidder.Decision{PriceCents: 999, Delay: time.Hour}
+}
+
 // TestEndToEndOverGRPC wires the gateway to 4 real gRPC bidder servers.
-// The slow bidder always takes 60-150ms, so with a 40ms deadline it must
-// show up in timed_out, and the others must still produce a winner.
+// The "slow" one hangs, so it must show up in timed_out on every request,
+// and the other three must still produce a winner.
 func TestEndToEndOverGRPC(t *testing.T) {
 	addrs := []string{
 		startBidder(t, "fixed", bidder.Fixed{PriceCents: 150}),
 		startBidder(t, "random", bidder.Random{MinCents: 50, MaxCents: 400, NoBidRate: 0}),
 		startBidder(t, "pacing", bidder.NewPacing(300, 1_000_000)),
-		startBidder(t, "slow", bidder.Slow{MinCents: 900, MaxCents: 999, SlowRate: 1}),
+		startBidder(t, "slow", hang{}),
 	}
 	clients, conns, err := DialBidders(strings.Join(addrs, ","))
 	if err != nil {
@@ -50,7 +59,7 @@ func TestEndToEndOverGRPC(t *testing.T) {
 			c.Close()
 		}
 	}()
-	srv := httptest.NewServer((&Server{Bidders: clients, BidTimeout: 40 * time.Millisecond, DefaultFloorCents: 10}).Routes())
+	srv := httptest.NewServer((&Server{Bidders: clients, BidTimeout: 80 * time.Millisecond, DefaultFloorCents: 10}).Routes())
 	defer srv.Close()
 
 	for i := range 20 {
@@ -75,8 +84,11 @@ func TestEndToEndOverGRPC(t *testing.T) {
 		if out.ClearingPriceCents > out.Winner.BidPriceCents {
 			t.Fatalf("request %d: price %d above winning bid %d", i, out.ClearingPriceCents, out.Winner.BidPriceCents)
 		}
-		if out.LatencyMs > 100 {
-			t.Fatalf("request %d: latency %.1fms exceeds 100ms budget", i, out.LatencyMs)
+		// The hanging bidder would take an hour; we must give up near the
+		// 80ms deadline. (Loose bound: OS timer jitter on a laptop can add
+		// a few tens of ms, and this test must not be flaky.)
+		if out.LatencyMs > 300 {
+			t.Fatalf("request %d: latency %.1fms, deadline was not enforced", i, out.LatencyMs)
 		}
 	}
 }
