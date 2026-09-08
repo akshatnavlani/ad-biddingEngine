@@ -1,0 +1,7 @@
+goos: windows
+goarch: amd64
+pkg: ad-bidding-engine/internal/auction
+cpu: 12th Gen Intel(R) Core(TM) i5-12500H
+BenchmarkRun4Bids-16    	 5141246	       215.9 ns/op	     280 B/op	       4 allocs/op
+PASS
+ok  	ad-bidding-engine/internal/auction	2.057s

@@ -1,0 +1,9 @@
+target:      2000 req/s for 30s
+completed:   60000 ok, 0 failed in 30.079s
+throughput:  1995 req/s
+client latency (incl. queueing): p50=23.7ms p95=80.8ms p99=81.5ms max=172.0ms
+gateway-reported latency:        p50=23.3ms p95=80.4ms p99=80.5ms max=111.9ms
+fill rate:   100.0%   avg bids/auction: 2.78
+auctions with >=1 timed-out bidder: 23.4%
+  slow     timed out on 23.4% of auctions
+  pacing   timed out on 0.0% of auctions
