@@ -1,0 +1,43 @@
+# Runs the whole system: 1 gateway + 4 bidders on one private network.
+#   docker compose up --build
+#   curl -X POST localhost:8080/bid -d '{"ad_slot_id":"slot-1","category":"sports"}'
+#
+# Only the gateway publishes a port. Bidders are reachable by service name
+# (e.g. bidder-fixed:50051) inside the compose network only.
+
+x-bidder: &bidder
+  build:
+    context: .
+    dockerfile: cmd/bidder/Dockerfile
+  restart: unless-stopped
+
+services:
+  bidder-fixed:
+    <<: *bidder
+    environment: { BIDDER_STRATEGY: fixed, BIDDER_ID: fixed }
+
+  bidder-random:
+    <<: *bidder
+    environment: { BIDDER_STRATEGY: random, BIDDER_ID: random }
+
+  bidder-pacing:
+    <<: *bidder
+    environment: { BIDDER_STRATEGY: pacing, BIDDER_ID: pacing }
+
+  bidder-slow:
+    <<: *bidder
+    environment: { BIDDER_STRATEGY: slow, BIDDER_ID: slow, SLOW_RATE: "0.3" }
+
+  gateway:
+    build:
+      context: .
+      dockerfile: cmd/gateway/Dockerfile
+    ports:
+      - "8080:8080"
+    environment:
+      PORT: "8080"
+      BID_TIMEOUT_MS: "80"
+      DEFAULT_FLOOR_CENTS: "50"
+      BIDDERS: "fixed=bidder-fixed:50051,random=bidder-random:50051,pacing=bidder-pacing:50051,slow=bidder-slow:50051"
+    depends_on: [bidder-fixed, bidder-random, bidder-pacing, bidder-slow]
+    restart: unless-stopped
