@@ -5,7 +5,9 @@
 # Only the gateway publishes a port. Bidders are reachable by service name
 # (e.g. bidder-fixed:50051) inside the compose network only.
 
+# All 4 bidders share one image (built once); env vars pick the strategy.
 x-bidder: &bidder
+  image: ad-bidding-engine/bidder
   build:
     context: .
     dockerfile: cmd/bidder/Dockerfile
@@ -29,6 +31,7 @@ services:
     environment: { BIDDER_STRATEGY: slow, BIDDER_ID: slow, SLOW_RATE: "0.3" }
 
   gateway:
+    image: ad-bidding-engine/gateway
     build:
       context: .
       dockerfile: cmd/gateway/Dockerfile

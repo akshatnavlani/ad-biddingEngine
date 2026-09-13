@@ -157,6 +157,10 @@ How to read this:
   p50 23.5 ms, p90 80.3 ms, p95 80.5 ms, p99 80.9 ms, max 101.1 ms**. Both thresholds
   (errors < 1%, p99 < 100 ms) passed. Raw output: `loadtest/results/k6-1000rps-30s.*`.
   (`[::1]` was used because another program on that machine held `127.0.0.1:8080`.)
+- **k6 against the Docker Compose stack** (5 containers, Docker Desktop 29.10, same
+  laptop): **997.3 req/s, 0 of 30,004 failed, p50 25.2 ms, p95 81.3 ms, p99 82.7 ms,
+  max 153 ms**. Raw output: `loadtest/results/k6-docker-1000rps-30s.*`. Images:
+  bidder 21.5 MB, gateway 24 MB (distroless static).
 
 ## Deploying to Railway (not deployed)
 
