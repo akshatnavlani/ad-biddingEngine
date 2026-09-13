@@ -152,8 +152,11 @@ How to read this:
 - Auction alone: `BenchmarkRun4Bids` = **216 ns/op**, 4 allocations
   (`loadtest/results/auction-bench.txt`). The auction is not the bottleneck:
   waiting for bidders is.
-- k6 is not installed on the machine these were measured on, so `loadtest/bid.js` has not
-  been run yet.
+- **k6** (`k6 run -e BASE_URL=http://[::1]:8080 loadtest/bid.js`, 1,000 req/s
+  constant arrival rate for 30s, same laptop): **997.8 req/s, 0 of 30,001 failed,
+  p50 23.5 ms, p90 80.3 ms, p95 80.5 ms, p99 80.9 ms, max 101.1 ms**. Both thresholds
+  (errors < 1%, p99 < 100 ms) passed. Raw output: `loadtest/results/k6-1000rps-30s.*`.
+  (`[::1]` was used because another program on that machine held `127.0.0.1:8080`.)
 
 ## Deploying to Railway (not deployed)
 
