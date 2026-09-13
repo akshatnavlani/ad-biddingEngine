@@ -161,6 +161,9 @@ How to read this:
   laptop): **997.3 req/s, 0 of 30,004 failed, p50 25.2 ms, p95 81.3 ms, p99 82.7 ms,
   max 153 ms**. Raw output: `loadtest/results/k6-docker-1000rps-30s.*`. Images:
   bidder 21.5 MB, gateway 24 MB (distroless static).
+- **k6 at 2,000 req/s** (`-e RATE=2000`, 30s, local processes): **1,994.7 req/s,
+  0 of 60,001 failed, p50 23.3 ms, p95 80.5 ms, p99 80.6 ms, max 89.6 ms**.
+  Raw output: `loadtest/results/k6-2000rps-30s.*`.
 
 ## Deploying to Railway (not deployed)
 
