@@ -22,6 +22,30 @@ it out **in parallel over gRPC** to **4 bidder microservices**, waits at most
                                                                 60-150ms (30%) → dropped
 ```
 
+## Contents
+
+- [Tech stack](#tech-stack)
+- [Setup guide](#setup-guide)
+- [Run guide](#run-guide)
+- [API](#api)
+- [Auction rules](#auction-rules)
+- [Tests](#tests)
+- [Measured performance](#measured-performance)
+- [Deploying to Railway](#deploying-to-railway-not-deployed)
+- [Trade-offs and what I'd improve](#trade-offs-and-what-id-improve)
+
+## Tech stack
+
+| Part | Tool |
+|---|---|
+| Language | Go (goroutines, channels, `context` deadlines) |
+| Service-to-service | gRPC over HTTP/2, Protocol Buffers (`google.golang.org/grpc`, `protobuf`) |
+| Public API | REST/JSON with `net/http` |
+| Containers | Multi-stage Dockerfiles (distroless images), Docker Compose |
+| Load testing | k6 and a custom open-loop Go load generator |
+| CI | GitHub Actions (`go vet`, `go test -race`, `go build`) |
+| Deploy target | Railway (config-as-code in `deploy/railway/`) |
+
 ## Layout
 
 | Path | What it is |
@@ -37,7 +61,27 @@ it out **in parallel over gRPC** to **4 bidder microservices**, waits at most
 | `loadtest/results/` | Raw output of the measurements quoted below |
 | `deploy/railway/` | Railway config-as-code for the gateway and bidder services |
 
-## Run it locally (no Docker)
+## Setup guide
+
+### Prerequisites
+
+- **Go**, the version in `go.mod` or newer: https://go.dev/dl/
+- Optional: **Docker Desktop** for `docker compose`, **k6** for load tests,
+  **protoc** only to regenerate the gRPC code, and a C compiler (gcc) for
+  `go test -race`.
+
+### Get the code
+
+```sh
+git clone https://github.com/akshatnavlani/ad-biddingEngine.git
+cd ad-biddingEngine
+go mod download
+go build ./...
+```
+
+## Run guide
+
+### Local processes (Windows PowerShell)
 
 ```powershell
 ./scripts/run-local.ps1      # builds and starts 4 bidders (:50051-50054) + gateway (:8080)
@@ -45,10 +89,31 @@ Invoke-RestMethod -Method Post http://localhost:8080/bid -Body '{"ad_slot_id":"s
 ./scripts/stop-local.ps1
 ```
 
-Or by hand: `BIDDER_STRATEGY=fixed PORT=50051 go run ./cmd/bidder` (repeat
+### By hand (any OS)
+
+Start each bidder in its own terminal: `BIDDER_STRATEGY=fixed PORT=50051 go run ./cmd/bidder` (repeat
 for `random` 50052, `pacing` 50053, `slow` 50054), then `go run ./cmd/gateway`.
 
-With Docker: `docker compose up --build`.
+### With Docker
+
+```sh
+docker compose up --build      # 4 bidders + gateway; gateway on http://localhost:8080
+```
+
+### Try it
+
+```sh
+curl -X POST http://localhost:8080/bid -H 'Content-Type: application/json' \
+     -d '{"ad_slot_id":"slot-1","category":"sports"}'
+curl http://localhost:8080/healthz
+```
+
+### Load test
+
+```sh
+go run ./cmd/loadgen -rate 1000 -duration 30s -c 200
+k6 run -e BASE_URL=http://localhost:8080 loadtest/bid.js
+```
 
 ## API
 
